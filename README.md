@@ -1,4 +1,4 @@
-# Urban Rampage — 3D Dr.Ock 3D action game
+# Urban Rampage —  3D Dr. Ock action game
 
 A 3D action sandbox game inspired by **Doctor Octopus vs. Doctor Doom**, built with **Three.js**, **HTML5**, **CSS**, **JavaScript**, and the **Web Audio API**.
 
