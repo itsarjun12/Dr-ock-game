@@ -1,8 +1,10 @@
-# Urban Rampage — 3D Tentacle Sandbox
+# Urban Rampage — 3D Dr.Ock 3D action game
 
 A 3D action sandbox game inspired by **Doctor Octopus vs. Doctor Doom**, built with **Three.js**, **HTML5**, **CSS**, **JavaScript**, and the **Web Audio API**.
 
 This game was created using **Antigravity**.
+
+here you can play - https://itsarjun12.github.io/Dr-ock-game/
 
 ## Run Locally
 ```bash
