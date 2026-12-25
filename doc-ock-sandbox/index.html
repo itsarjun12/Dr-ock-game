@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OCTO: Urban Rampage — 3D Tentacle Sandbox</title>
+    <meta
+      name="description"
+      content="A 3D WebGL action sandbox inspired by Doctor Octopus featuring inverse-kinematics mechanical tentacles, skyscraper climbing, propeller flight, car slicing, NPC grabbing, and tentacle laser beams."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23141922'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23ff9d2e' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23ffcf6e'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <canvas id="game-canvas" aria-label="3D Action Sandbox Game Canvas"></canvas>
+
+    <!-- Subtle radial vignette during high-speed flight / laser / hit -->
+    <div id="fx-vignette" aria-hidden="true"></div>
+    <div id="flash-overlay" aria-hidden="true"></div>
+
+    <!-- Center Dynamic Crosshair -->
+    <div id="hud-crosshair" class="hidden" data-mode="default" aria-hidden="true">
+      <div class="ch-ring"></div>
+      <div class="ch-tick ch-top"></div>
+      <div class="ch-tick ch-right"></div>
+      <div class="ch-tick ch-bottom"></div>
+      <div class="ch-tick ch-left"></div>
+      <div class="ch-dot"></div>
+      <div id="crosshair-label" class="ch-label"></div>
+    </div>
+
+    <!-- Active Gameplay HUD -->
+    <header id="hud-top" class="hidden">
+      <div class="hud-left-cluster">
+        <div class="mode-badge" id="mode-badge" data-mode="GROUND">
+          <span class="mode-indicator"></span>
+          <span id="mode-text">GROUND</span>
+        </div>
+        <div class="stat-chip hidden" id="alt-chip">
+          <span class="stat-k">ALT</span>
+          <span class="stat-v" id="alt-value">0m</span>
+        </div>
+        <div class="stat-chip hidden" id="spd-chip">
+          <span class="stat-k">SPD</span>
+          <span class="stat-v" id="spd-value">0</span>
+        </div>
+        <div class="hp-chip" id="player-hp-chip" title="Doc Ock Armor Integrity">
+          <span class="stat-k">HP</span>
+          <div class="hp-track"><div class="hp-fill" id="player-hp-fill"></div></div>
+        </div>
+        <div class="utility-btns">
+          <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio (M)" aria-label="Toggle Audio">
+            <svg id="icon-sound-on" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+            </svg>
+            <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <line x1="23" y1="9" x2="17" y2="15" />
+              <line x1="17" y1="9" x2="23" y2="15" />
+            </svg>
+          </button>
+          <button id="btn-reset" class="icon-btn" type="button" title="Respawn City &amp; Dr. Doom (P)" aria-label="Reset City Traffic">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Dr. Doom Boss Bar -->
+      <div class="boss-bar-wrap" id="doom-hud">
+        <div class="boss-header">
+          <span class="boss-name">DR. DOOM <b id="doom-lvl">LV.1</b></span>
+          <span class="boss-power" id="doom-power"></span>
+        </div>
+        <div class="boss-track">
+          <div class="boss-hp-fill" id="doom-hp-fill"></div>
+          <div class="boss-shield-fill" id="doom-shield-fill"></div>
+        </div>
+      </div>
+
+      <div class="hud-score-cluster">
+        <div class="score-block">
+          <div class="score-meta">
+            <span class="score-label">DESTRUCTION</span>
+            <span id="combo-badge" class="combo-badge hidden">x1</span>
+          </div>
+          <div id="score-value" class="score-value">0</div>
+        </div>
+        <div class="mini-counters">
+          <span title="Cars Sliced">CUT <b id="cnt-sliced">0</b></span>
+          <span title="Explosions">BLT <b id="cnt-boom">0</b></span>
+          <span title="NPCs Launched">THR <b id="cnt-thrown">0</b></span>
+          <span title="Doom Defeats">KO <b id="cnt-ko">0</b></span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Action event toast feed -->
+    <div id="event-feed" aria-live="polite"></div>
+
+    <!-- Bottom Controls Bar -->
+    <footer id="hud-controls" class="hidden" aria-label="Controls Guide">
+      <div class="ctrl-item"><kbd>WASD</kbd><span>Move</span></div>
+      <div class="ctrl-item"><kbd>Mouse</kbd><span>Aim</span></div>
+      <div class="ctrl-item" id="ctrl-grab"><kbd>LMB</kbd><span id="ctrl-grab-lbl">Grab</span></div>
+      <div class="ctrl-item" id="ctrl-climb"><kbd>RMB</kbd>/<kbd>E</kbd><span>Climb</span></div>
+      <div class="ctrl-item" id="ctrl-fly"><kbd>Space</kbd>/<kbd>F</kbd><span>Fly</span></div>
+      <div class="ctrl-item" id="ctrl-slice"><kbd>Q</kbd><span>Slice</span></div>
+      <div class="ctrl-item" id="ctrl-laser"><kbd>R</kbd><span>Laser</span></div>
+    </footer>
+
+    <!-- Pause / pointer lock prompt strip -->
+    <div id="pointer-hint" class="hidden">Click viewport to lock aim cursor &middot; Drag mouse to look anytime</div>
+
+    <!-- Clean Minimal Title Overlay over live 3D City -->
+    <section id="title-overlay" aria-label="Game Start">
+      <div class="title-scrim"></div>
+      <div class="title-content">
+        <div class="title-kicker">OCTO VS. DR. DOOM</div>
+        <h1 class="title-heading">OCTO<span>DRIVE</span></h1>
+        <p class="title-sub">
+          Four articulated titanium arms vs. Latverian sorcery.<br />
+          Climb towers, spin-fly overhead, slice traffic, fire plasma lasers, and battle Dr. Doom.
+        </p>
+        <div class="title-actions">
+          <button id="btn-play" class="btn-primary" type="button">
+            <span>ENTER CITY</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
+        </div>
+        <div class="title-key-strip">
+          <span><kbd>WASD</kbd> Move</span>
+          <span><kbd>LMB</kbd> Grab / Throw</span>
+          <span><kbd>RMB / E</kbd> Climb Walls</span>
+          <span><kbd>Space / F</kbd> Propeller Flight</span>
+          <span><kbd>Q</kbd> Slice Car</span>
+          <span><kbd>R</kbd> Laser Beams</span>
+        </div>
+      </div>
+    </section>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
