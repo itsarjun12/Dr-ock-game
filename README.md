@@ -1,4 +1,4 @@
-# OCTO DRIVE
+# Urban Rampage — 3D Tentacle Sandbox
 
 A 3D action sandbox game inspired by **Doctor Octopus vs. Doctor Doom**, built with **Three.js**, **HTML5**, **CSS**, **JavaScript**, and the **Web Audio API**.
 
